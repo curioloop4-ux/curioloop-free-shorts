@@ -1,4 +1,4 @@
-name: CurioLoop K-pop Long-form Montage
+name: DailyNibble K-pop Long-form Review Render
 
 on:
   push:
@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-upload:
+  build-review-render:
     if: (github.event_name == 'workflow_dispatch' && inputs.confirm_drive_sources == true) || (github.event_name == 'push' && github.event.head_commit.message == 'Run one private CurioLoop long-form montage')
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -40,11 +40,12 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r requirements.txt
+          pip install 'rembg[cpu]>=2.0.60'
 
       - name: Validate new long-form pipeline
         run: python -m py_compile curioloop_kpop_longform.py
 
-      - name: Build montage and upload privately to DailyNibble
+      - name: Build montage and thumbnail for local review only
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-3.8-flash
@@ -52,10 +53,6 @@ jobs:
           FANCAMVERSE_CLIENT_SECRET: ${{ secrets.FANCAMVERSE_CLIENT_SECRET }}
           FANCAMVERSE_REFRESH_TOKEN: ${{ secrets.FANCAMVERSE_REFRESH_TOKEN }}
           FANCAMVERSE_DRIVE_FOLDER_ID: ${{ secrets.FANCAMVERSE_DRIVE_FOLDER_ID }}
-          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
-          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
-          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          EXPECTED_YOUTUBE_CHANNEL: DailyNibble
           FANCAMVERSE_WORK_DIR: work_curioloop_longform
         run: python curioloop_kpop_longform.py
 
@@ -67,5 +64,6 @@ jobs:
           path: |
             work_curioloop_longform/curioloop_kpop_highlights_longform.mp4
             work_curioloop_longform/manifest.json
+            work_curioloop_longform/kpop_idols_group_thumbnail.jpg
           if-no-files-found: warn
           retention-days: 7
