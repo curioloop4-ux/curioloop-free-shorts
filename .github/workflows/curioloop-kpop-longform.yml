@@ -1,0 +1,68 @@
+name: CurioLoop K-pop Long-form Montage
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_drive_sources:
+        description: "Confirm use of 10 distinct videos from the existing Drive fan-cam folder"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curioloop-longform-montage
+  cancel-in-progress: false
+
+jobs:
+  build-and-upload:
+    if: inputs.confirm_drive_sources == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Validate new long-form pipeline
+        run: python -m py_compile curioloop_kpop_longform.py
+
+      - name: Build montage and upload privately to DailyNibble
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.8-flash
+          FANCAMVERSE_CLIENT_ID: ${{ secrets.FANCAMVERSE_CLIENT_ID }}
+          FANCAMVERSE_CLIENT_SECRET: ${{ secrets.FANCAMVERSE_CLIENT_SECRET }}
+          FANCAMVERSE_REFRESH_TOKEN: ${{ secrets.FANCAMVERSE_REFRESH_TOKEN }}
+          FANCAMVERSE_DRIVE_FOLDER_ID: ${{ secrets.FANCAMVERSE_DRIVE_FOLDER_ID }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          EXPECTED_YOUTUBE_CHANNEL: DailyNibble
+          FANCAMVERSE_WORK_DIR: work_curioloop_longform
+        run: python curioloop_kpop_longform.py
+
+      - name: Save rendered video and source manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: curioloop-kpop-longform-review
+          path: |
+            work_curioloop_longform/curioloop_kpop_highlights_longform.mp4
+            work_curioloop_longform/manifest.json
+          if-no-files-found: warn
+          retention-days: 7
