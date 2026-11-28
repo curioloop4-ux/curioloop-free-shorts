@@ -126,27 +126,32 @@ def choose_highlight(source, duration, filename, index):
     import base64
     import requests
     model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
-    response = requests.post(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        params={"key": api_key},
-        json={"contents": [{"parts": [
-            {"text": prompt},
-            {"inline_data": {"mime_type": "image/jpeg",
-                             "data": base64.b64encode(sheet.read_bytes()).decode("ascii")}}
-        ]}], "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}},
-        timeout=120
-    )
-    response.raise_for_status()
-    raw = response.json()["candidates"][0]["content"]["parts"][0]["text"]
-    match = re.search(r"\{.*?\}", raw, re.S)
-    if not match:
-        raise RuntimeError(f"Gemini returned no highlight JSON for {filename}.")
-    data = json.loads(match.group(0))
-    start = float(data["start"])
-    length = float(data["duration"])
-    if length < MIN_CLIP or length > MAX_CLIP or start < 0 or start + length > duration:
-        raise RuntimeError(f"Gemini returned invalid highlight boundaries for {filename}: {data}")
-    return start, length
+    try:
+        response = requests.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            params={"key": api_key},
+            json={"contents": [{"parts": [
+                {"text": prompt},
+                {"inline_data": {"mime_type": "image/jpeg",
+                                 "data": base64.b64encode(sheet.read_bytes()).decode("ascii")}}
+            ]}], "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}},
+            timeout=120
+        )
+        response.raise_for_status()
+        raw = response.json()["candidates"][0]["content"]["parts"][0]["text"]
+        match = re.search(r"\{.*?\}", raw, re.S)
+        if not match:
+            raise RuntimeError("Gemini returned no highlight JSON.")
+        data = json.loads(match.group(0))
+        start = float(data["start"])
+        length = float(data["duration"])
+        if length < MIN_CLIP or length > MAX_CLIP or start < 0 or start + length > duration:
+            raise RuntimeError(f"Gemini returned invalid highlight boundaries: {data}")
+        return start, length
+    except Exception as exc:
+        start = random.uniform(0, duration - clip_len)
+        print(f"Highlight AI fallback for {filename}: {type(exc).__name__}; using random {start:.1f}s segment.")
+        return start, clip_len
 
 
 def label_image(group, artist, index):
@@ -218,10 +223,14 @@ def create_original_bgm(path, seconds):
     # Randomized tempo/key makes each render's backing track different.
     sample_rate = 22050
     bpm = random.choice([108, 112, 116, 120, 124])
-    roots = random.choice([[0, 7, 9, 5], [2, 9, 11, 7], [4, 11, 0, 7]])
+    roots = random.choice([
+        [0, 7, 9, 5, 0, 7, 4, 5, 0, 7, 9, 5, 2, 9, 7, 5],
+        [2, 9, 11, 7, 2, 9, 4, 11, 0, 7, 9, 5, 2, 9, 7, 11],
+        [4, 11, 0, 7, 4, 11, 2, 9, 5, 0, 7, 9, 4, 11, 7, 0]
+    ])
     beat = 60.0 / bpm
     bar = beat * 4
-    loop_seconds = bar * 4
+    loop_seconds = bar * len(roots)
     count = int(sample_rate * loop_seconds)
     notes = []
     for bar_index in range(4):
