@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: curioloop-longform-montage
+  group: dailynibble-longform-review-render
   cancel-in-progress: false
 
 jobs:
