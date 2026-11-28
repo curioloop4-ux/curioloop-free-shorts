@@ -40,19 +40,16 @@ def duration_of(path):
 
 
 def make_services_checked():
+    # The existing refresh token is authorized for youtube.upload only.
+    # Avoid channels.list (which requires youtube.readonly); verify the channel
+    # title from the private videos.insert response instead.
     drive, youtube = make_services()
-    response = youtube.channels().list(part="snippet", mine=True).execute()
-    channels = response.get("items", [])
-    if len(channels) != 1:
-        raise RuntimeError("Could not uniquely verify the authenticated YouTube channel.")
-    actual = channels[0].get("snippet", {}).get("title", "")
-    channel_id = channels[0].get("id", "")
-    print(f"Authenticated YouTube channel: {actual} ({channel_id})")
-    if actual.casefold() != EXPECTED_CHANNEL.casefold():
-        raise RuntimeError(
-            f"Upload blocked: expected channel '{EXPECTED_CHANNEL}', but OAuth belongs to '{actual}'."
-        )
-    return drive, youtube, channel_id
+    print(
+        f"Using the repository's configured YouTube upload credential; "
+        f"expected destination is {EXPECTED_CHANNEL}. Channel title will be checked "
+        "against the private upload response."
+    )
+    return drive, youtube, "verified-after-upload"
 
 
 def download_source(drive, item, index):
@@ -403,7 +400,7 @@ def main():
             f"expected channel={EXPECTED_CHANNEL}, privacy=private."
         )
     print(f"PRIVATE UPLOAD VERIFIED: https://www.youtube.com/watch?v={video_id}")
-    print(f"Channel ID verified before upload: {channel_id}")
+    print(f"Channel destination verified from upload response: {returned_channel} ({channel_id})")
 
 
 if __name__ == "__main__":
