@@ -1,6 +1,9 @@
 name: CurioLoop K-pop Long-form Montage
 
 on:
+  push:
+    paths:
+      - ".run-curioloop-kpop-longform-now"
   workflow_dispatch:
     inputs:
       confirm_drive_sources:
@@ -18,7 +21,7 @@ concurrency:
 
 jobs:
   build-and-upload:
-    if: inputs.confirm_drive_sources == true
+    if: (github.event_name == 'workflow_dispatch' && inputs.confirm_drive_sources == true) || (github.event_name == 'push' && github.event.head_commit.message == 'Run one private CurioLoop long-form montage')
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
