@@ -177,6 +177,18 @@
       "intro_footage_start": 133.969,
       "intro_footage_end": 180.661,
       "published_at": "2026-11-28T14:50:29.363795+00:00"
+    },
+    {
+      "drive_file_id": "1qCicOMcWXCBPekObNOGldrWqf2d-a0WD",
+      "source_md5": "0df479806b12e8c6f935ce715cc6188b",
+      "source_artist_key": "yuna",
+      "source_name": "[4K60P]230527 ITZY(있지) -  Cheshire 유나 직캠 fancam @2023 드림콘서트.mp4",
+      "artist": "Yuna",
+      "youtube_video_id": "NZWzEdwOj7Q",
+      "privacy": "private",
+      "intro_footage_start": 24.5,
+      "intro_footage_end": 72.632,
+      "published_at": "2026-11-28T15:18:10.650706+00:00"
     }
   ],
   "opening_frames": {
@@ -220,8 +232,12 @@
     "an yujin": [
       13.68,
       14.45
+    ],
+    "yuna": [
+      14.65
     ]
   },
-  "last_render_source_start": 133.969,
-  "last_render_source_duration": 46.692
+  "last_render_source_start": 24.5,
+  "last_render_source_duration": 48.132,
+  "used_background_music_ids": []
 }
