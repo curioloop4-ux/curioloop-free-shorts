@@ -800,7 +800,7 @@ def render(src,p,hist,drive,folder):
    clean_caption=clean_caption.encode("ascii","ignore").decode("ascii")
    clean_caption=re.sub(r"[^A-Za-z0-9\s.,!?;:'()-]+"," ",clean_caption)
    clean_caption=re.sub(r"\s+"," ",clean_caption).strip()
-   wrapped=textwrap.wrap(clean_caption,width=24,break_long_words=True,break_on_hyphens=False)
+   wrapped=textwrap.wrap(clean_caption,width=18,break_long_words=True,break_on_hyphens=False)
    groups=["\n".join(wrapped[j:j+2]) for j in range(0,len(wrapped),2)]
    if not groups: continue
    weights=[max(1,len(group.replace("\n"," ").split())) for group in groups]
