@@ -277,8 +277,90 @@ def create_original_bgm(path, seconds):
     print(f"Generated original upbeat instrumental: {bpm} BPM; duration {seconds:.1f}s")
 
 
+def create_thumbnail(manifest, source_paths):
+    from rembg import remove
+    canvas = Image.new("RGB", (1280, 720), (14, 8, 48))
+    px = canvas.load()
+    # High-contrast violet / electric-blue / hot-pink gradient.
+    for y in range(720):
+        for x in range(1280):
+            glow = max(0.0, 1.0 - abs(x - 950) / 900)
+            px[x, y] = (
+                int(18 + 65 * (y / 720) + 32 * glow),
+                int(8 + 10 * glow),
+                int(52 + 95 * (x / 1280) + 35 * (1 - y / 720))
+            )
+    draw = ImageDraw.Draw(canvas, "RGBA")
+    draw.ellipse((850, -260, 1450, 340), fill=(255, 20, 150, 80))
+    draw.ellipse((-260, 360, 420, 1040), fill=(0, 210, 255, 55))
+    draw.rounded_rectangle((28, 22, 1252, 142), radius=28,
+                           fill=(5, 4, 28, 185), outline=(255, 255, 255, 90), width=3)
+    try:
+        title_font = ImageFont.truetype(FONT_PATH, 66)
+        sub_font = ImageFont.truetype(FONT_PATH, 26)
+        name_font = ImageFont.truetype(FONT_PATH, 17)
+    except OSError:
+        title_font = sub_font = name_font = ImageFont.load_default()
+    title = "10 K-POP IDOLS"
+    subtitle = "UNFORGETTABLE STAGE PRESENCE"
+    box = draw.textbbox((0, 0), title, font=title_font, stroke_width=2)
+    draw.text(((1280 - (box[2] - box[0])) / 2, 28), title, font=title_font,
+              fill=(255, 255, 255, 255), stroke_width=2, stroke_fill=(255, 35, 160, 255))
+    box = draw.textbbox((0, 0), subtitle, font=sub_font)
+    draw.text(((1280 - (box[2] - box[0])) / 2, 104), subtitle, font=sub_font,
+              fill=(95, 235, 255, 255))
+
+    # Ten individual transparent artist cutouts, arranged as a balanced group portrait.
+    for i, (entry, source) in enumerate(zip(manifest, source_paths)):
+        row, col = divmod(i, 5)
+        frame = WORK / f"thumb_frame_{i+1:02d}.png"
+        stamp = min(entry["start"] + entry["duration"] * 0.48,
+                    duration_of(source) - 0.2)
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-ss", f"{stamp:.3f}", "-i", str(source),
+             "-frames:v", "1", "-vf", "scale=480:-1", str(frame)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+        if not frame.exists() or frame.stat().st_size == 0:
+            print(f"Thumbnail frame skipped: {entry['artist']}")
+            continue
+        cutout_bytes = remove(frame.read_bytes())
+        from io import BytesIO
+        cutout = Image.open(BytesIO(cutout_bytes)).convert("RGBA")
+        alpha = cutout.getchannel("A")
+        bbox = alpha.getbbox()
+        if bbox:
+            cutout = cutout.crop(bbox)
+        cutout.thumbnail((210, 238), Image.Resampling.LANCZOS)
+        x_center = 128 + col * 256
+        top = 172 + row * 260
+        # Subtle glow behind each cutout and a dark nameplate below.
+        draw.ellipse((x_center - 106, top + 20, x_center + 106, top + 230),
+                     fill=(255, 255, 255, 22), outline=(120, 235, 255, 120), width=2)
+        canvas_rgba = canvas.convert("RGBA")
+        canvas_rgba.alpha_composite(cutout, (int(x_center - cutout.width / 2),
+                                               int(top + 225 - cutout.height)))
+        canvas = canvas_rgba.convert("RGB")
+        draw = ImageDraw.Draw(canvas, "RGBA")
+        label = f'{entry["artist"]}'
+        group = f'{entry["group"]}'
+        draw.rounded_rectangle((x_center - 118, top + 232, x_center + 118, top + 278),
+                               radius=12, fill=(4, 4, 22, 220),
+                               outline=(255, 255, 255, 100), width=1)
+        name_text = f"{group} · {label}"
+        while draw.textbbox((0, 0), name_text, font=name_font)[2] > 220 and getattr(name_font, "size", 17) > 10:
+            name_font = ImageFont.truetype(FONT_PATH, name_font.size - 1)
+        nb = draw.textbbox((0, 0), name_text, font=name_font)
+        draw.text((x_center - (nb[2] - nb[0]) / 2, top + 245), name_text,
+                  font=name_font, fill=(255, 255, 255, 255))
+    out = WORK / "kpop_idols_group_thumbnail.jpg"
+    canvas.save(out, quality=94, subsampling=0)
+    print(f"Thumbnail created: {out}")
+    return out
+
+
 def main():
-    drive, youtube, channel_id = make_services_checked()
+    drive, _, _ = make_services_checked()
     folder_id = required("FANCAMVERSE_DRIVE_FOLDER_ID")
     files = list_source_videos(drive, folder_id)
     eligible = []
@@ -299,10 +381,12 @@ def main():
         print(f" - {group} / {artist}: {item['name']}")
 
     segments = []
+    source_paths = []
     manifest = []
     total_seconds = 0.0
     for index, (item, artist, group) in enumerate(selected, 1):
         source = download_source(drive, item, index)
+        source_paths.append(source)
         source_duration = duration_of(source)
         if source_duration < MIN_CLIP:
             raise RuntimeError(f"Source shorter than 45 seconds: {item['name']}")
@@ -345,19 +429,22 @@ def main():
          "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac",
          "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(OUTPUT)])
 
+    thumbnail = create_thumbnail(manifest, source_paths)
     metadata = {
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "channel": EXPECTED_CHANNEL, "video_count": VIDEO_COUNT,
         "duration_seconds": round(duration_of(OUTPUT), 2),
         "format": "1080x1920 vertical", "original_audio": "removed",
         "music": "original procedurally synthesized instrumental",
+        "youtube_upload": "not uploaded; local review artifact only",
+        "suggested_title": "10 K-Pop Idols With Unforgettable Stage Presence 🔥",
+        "thumbnail": thumbnail.name,
         "sources": manifest
     }
     (WORK / "manifest.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
-    # Verify the rendered video dimensions and audio presence before upload.
     probe = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height",
          "-of", "json", str(OUTPUT)], check=True, capture_output=True, text=True
@@ -369,38 +456,12 @@ def main():
         raise RuntimeError("Output failed vertical-resolution verification.")
     if not audio_streams:
         raise RuntimeError("Output has no background-music audio stream.")
-    print(f"Rendered and verified: {OUTPUT} ({metadata['duration_seconds']:.1f}s)")
-
-    title = "K-POP Fancam Highlights | 10 Idol Performance Moments"
-    description = (
-        "A collection of 10 K-pop fancam performance highlights.\n"
-        "Original camera audio has been removed and replaced with an original instrumental backing track.\n"
-        "Subscribe and leave a comment with the next artist you want to see.\n\n"
-        "#KPOP #Fancam #KpopHighlights #KpopPerformance #KpopIdol"
-    )
-    tags = ["K-pop", "K-pop fancam", "fancam highlights", "K-pop performance",
-            "K-pop idols", "idol fancam", "K-pop compilation", "K-pop dance",
-            "Korean pop", "K-pop stage"]
-    body = {
-        "snippet": {"title": title, "description": description, "tags": tags, "categoryId": "10"},
-        "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False}
-    }
-    result = youtube.videos().insert(
-        part="snippet,status", body=body,
-        media_body=MediaFileUpload(str(OUTPUT), mimetype="video/mp4", resumable=True)
-    ).execute()
-    video_id = result.get("id")
-    if not video_id:
-        raise RuntimeError("YouTube did not return a video ID after upload.")
-    returned_channel = (result.get("snippet") or {}).get("channelTitle", "")
-    returned_privacy = (result.get("status") or {}).get("privacyStatus", "")
-    if returned_channel.casefold() != EXPECTED_CHANNEL.casefold() or returned_privacy != "private":
-        raise RuntimeError(
-            f"Upload response mismatch: channel={returned_channel}, privacy={returned_privacy}, "
-            f"expected channel={EXPECTED_CHANNEL}, privacy=private."
-        )
-    print(f"PRIVATE UPLOAD VERIFIED: https://www.youtube.com/watch?v={video_id}")
-    print(f"Channel destination verified from upload response: {returned_channel} ({channel_id})")
+    if not thumbnail.exists() or thumbnail.stat().st_size < 10000:
+        raise RuntimeError("Thumbnail generation failed or output is unexpectedly small.")
+    print(f"REVIEW RENDER COMPLETE: {OUTPUT} ({metadata['duration_seconds']:.1f}s)")
+    print(f"THUMBNAIL READY: {thumbnail}")
+    print("NOT UPLOADED: no YouTube videos.insert call was made.")
+    print(f"SUGGESTED TITLE: {metadata['suggested_title']}")
 
 
 if __name__ == "__main__":
