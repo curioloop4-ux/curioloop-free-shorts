@@ -10,10 +10,12 @@ from datetime import datetime, timezone
 
 from PIL import Image, ImageDraw, ImageFont
 from googleapiclient.http import MediaFileUpload
+from google.oauth2.credentials import Credentials
+from googleapiclient.discovery import build
 
 # Keep this workflow separate from all Shorts pipelines.
 os.environ.setdefault("FANCAMVERSE_WORK_DIR", "work_curioloop_longform")
-from curioloop_fancam import make_services, required, list_source_videos, identify_artist
+from curioloop_fancam import required, list_source_videos, identify_artist
 
 ROOT = Path(__file__).parent
 WORK = ROOT / "work_curioloop_longform"
@@ -43,13 +45,14 @@ def make_services_checked():
     # The existing refresh token is authorized for youtube.upload only.
     # Avoid channels.list (which requires youtube.readonly); verify the channel
     # title from the private videos.insert response instead.
-    drive, youtube = make_services()
-    print(
-        f"Using the repository's configured YouTube upload credential; "
-        f"expected destination is {EXPECTED_CHANNEL}. Channel title will be checked "
-        "against the private upload response."
-    )
-    return drive, youtube, "verified-after-upload"
+    drive_creds = Credentials(None, refresh_token=required("FANCAMVERSE_REFRESH_TOKEN"),
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=required("FANCAMVERSE_CLIENT_ID"),
+        client_secret=required("FANCAMVERSE_CLIENT_SECRET"),
+        scopes=["https://www.googleapis.com/auth/drive.readonly"])
+    drive = build("drive", "v3", credentials=drive_creds)
+    print("Using Drive read-only access only. This review workflow has no YouTube credentials or upload operation.")
+    return drive, None, "local-review-only"
 
 
 def download_source(drive, item, index):
