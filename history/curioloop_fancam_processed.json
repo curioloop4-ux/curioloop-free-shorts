@@ -4,7 +4,8 @@
     "1B30TSqnv-kM47a6UBphpNAD2QWB9vv_o",
     "1EFKf7nNRhMZlYs7jKQ0dQxzsraUjOgMX",
     "110Z0x24fZQXUgO5Um4BFujo6hK5igeYQ",
-    "1pYD9CDG3K4c9zkxaWx4ZK5L2S-Z-u4TC"
+    "1pYD9CDG3K4c9zkxaWx4ZK5L2S-Z-u4TC",
+    "1jJ3mayjF2Fr5e4Yyut3HPrsy8YXKtPi_"
   ],
   "sources": {
     "1ZQvFiV_0cBcjJjcTlnakOHBYChLYXR6d": {
@@ -536,10 +537,41 @@
       "used_clip_indices": [
         5
       ]
+    },
+    "1jJ3mayjF2Fr5e4Yyut3HPrsy8YXKtPi_": {
+      "name": "[4K60P]231225 (여자)아이들 (G)I-DLE -  퀸카(Queencard) 미연 직캠 fancam @2023 SBS 가요대전.mp4",
+      "source_md5": "cf8c550ece0de3e5bf65559f28ceec4e",
+      "next_clip": 6,
+      "complete": true,
+      "clips": [
+        {
+          "start": 18.0,
+          "end": 43.5,
+          "hook": "Opening the performance with radiant energy"
+        },
+        {
+          "start": 66.0,
+          "end": 91.5,
+          "hook": "Delivering the energetic chorus in style"
+        },
+        {
+          "start": 130.0,
+          "end": 155.5,
+          "hook": "Charismatic stage presence and smooth vocals"
+        },
+        {
+          "start": 161.0,
+          "end": 186.5,
+          "hook": "Powering through the exciting grand finale"
+        }
+      ],
+      "used_clip_indices": [
+        2
+      ]
     }
   },
-  "last_source_id": "1pYD9CDG3K4c9zkxaWx4ZK5L2S-Z-u4TC",
-  "last_artist_key": "jeewon",
+  "last_source_id": "1jJ3mayjF2Fr5e4Yyut3HPrsy8YXKtPi_",
+  "last_artist_key": "miyeon",
   "artist_cycle": [
     "karina",
     "eunbi",
@@ -548,13 +580,15 @@
     "an yujin",
     "eji",
     "yena",
-    "jeewon"
+    "jeewon",
+    "miyeon"
   ],
   "completed_schedule_slots": [
     "2026-11-28|10:00",
     "2026-11-29|10:00",
     "2026-11-29|20:00",
     "2026-11-30|00:00",
-    "2026-11-30|02:00"
+    "2026-11-30|02:00",
+    "2026-11-30|04:00"
   ]
 }
