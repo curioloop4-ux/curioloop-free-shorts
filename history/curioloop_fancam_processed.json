@@ -3,7 +3,8 @@
     "13vzocJfDz-rAomFrZBIlsAeblfM_ldTa",
     "1B30TSqnv-kM47a6UBphpNAD2QWB9vv_o",
     "1EFKf7nNRhMZlYs7jKQ0dQxzsraUjOgMX",
-    "110Z0x24fZQXUgO5Um4BFujo6hK5igeYQ"
+    "110Z0x24fZQXUgO5Um4BFujo6hK5igeYQ",
+    "1pYD9CDG3K4c9zkxaWx4ZK5L2S-Z-u4TC"
   ],
   "sources": {
     "1ZQvFiV_0cBcjJjcTlnakOHBYChLYXR6d": {
@@ -499,10 +500,46 @@
       "used_clip_indices": [
         3
       ]
+    },
+    "1pYD9CDG3K4c9zkxaWx4ZK5L2S-Z-u4TC": {
+      "name": "JEEWON 지원  Fancam Ver KpopHots.mp4",
+      "source_md5": "031dc0ccb8c8b650dd444ac94affc4be",
+      "next_clip": 6,
+      "complete": true,
+      "clips": [
+        {
+          "start": 10.5,
+          "end": 35.5,
+          "hook": "Amazing stage presence and energy"
+        },
+        {
+          "start": 45.0,
+          "end": 70.0,
+          "hook": "Incredible performance moments live"
+        },
+        {
+          "start": 80.0,
+          "end": 105.0,
+          "hook": "Pure charisma on stage"
+        },
+        {
+          "start": 115.0,
+          "end": 140.0,
+          "hook": "Unforgettable stage visuals"
+        },
+        {
+          "start": 150.0,
+          "end": 175.0,
+          "hook": "Stunning live vocals and dance"
+        }
+      ],
+      "used_clip_indices": [
+        5
+      ]
     }
   },
-  "last_source_id": "110Z0x24fZQXUgO5Um4BFujo6hK5igeYQ",
-  "last_artist_key": "yena",
+  "last_source_id": "1pYD9CDG3K4c9zkxaWx4ZK5L2S-Z-u4TC",
+  "last_artist_key": "jeewon",
   "artist_cycle": [
     "karina",
     "eunbi",
@@ -510,12 +547,14 @@
     "yuna",
     "an yujin",
     "eji",
-    "yena"
+    "yena",
+    "jeewon"
   ],
   "completed_schedule_slots": [
     "2026-11-28|10:00",
     "2026-11-29|10:00",
     "2026-11-29|20:00",
-    "2026-11-30|00:00"
+    "2026-11-30|00:00",
+    "2026-11-30|02:00"
   ]
 }
