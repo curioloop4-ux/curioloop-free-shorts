@@ -1,6 +1,7 @@
 {
   "processed": [
-    "13vzocJfDz-rAomFrZBIlsAeblfM_ldTa"
+    "13vzocJfDz-rAomFrZBIlsAeblfM_ldTa",
+    "1B30TSqnv-kM47a6UBphpNAD2QWB9vv_o"
   ],
   "sources": {
     "1ZQvFiV_0cBcjJjcTlnakOHBYChLYXR6d": {
@@ -398,17 +399,50 @@
       "used_clip_indices": [
         5
       ]
+    },
+    "1B30TSqnv-kM47a6UBphpNAD2QWB9vv_o": {
+      "name": "[4K60P]230807 아이브(IVE) - I AM 안유진 직캠 fancam  @울산서머페스티벌.mp4",
+      "source_md5": "fc4adfbc14fe0c187bb7463ab94a7c14",
+      "next_clip": 6,
+      "complete": true,
+      "clips": [
+        {
+          "start": 10.0,
+          "end": 35.0,
+          "hook": "A Must-Watch Performance Moment"
+        },
+        {
+          "start": 55.71,
+          "end": 80.71,
+          "hook": "A Must-Watch Performance Moment"
+        },
+        {
+          "start": 101.42,
+          "end": 126.42,
+          "hook": "A Must-Watch Performance Moment"
+        },
+        {
+          "start": 147.12,
+          "end": 172.12,
+          "hook": "A Must-Watch Performance Moment"
+        }
+      ],
+      "used_clip_indices": [
+        3
+      ]
     }
   },
-  "last_source_id": "13vzocJfDz-rAomFrZBIlsAeblfM_ldTa",
-  "last_artist_key": "yuna",
+  "last_source_id": "1B30TSqnv-kM47a6UBphpNAD2QWB9vv_o",
+  "last_artist_key": "an yujin",
   "artist_cycle": [
     "karina",
     "eunbi",
     "kya",
-    "yuna"
+    "yuna",
+    "an yujin"
   ],
   "completed_schedule_slots": [
-    "2026-11-28|10:00"
+    "2026-11-28|10:00",
+    "2026-11-29|10:00"
   ]
 }
