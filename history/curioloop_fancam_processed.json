@@ -1,7 +1,8 @@
 {
   "processed": [
     "13vzocJfDz-rAomFrZBIlsAeblfM_ldTa",
-    "1B30TSqnv-kM47a6UBphpNAD2QWB9vv_o"
+    "1B30TSqnv-kM47a6UBphpNAD2QWB9vv_o",
+    "1EFKf7nNRhMZlYs7jKQ0dQxzsraUjOgMX"
   ],
   "sources": {
     "1ZQvFiV_0cBcjJjcTlnakOHBYChLYXR6d": {
@@ -430,19 +431,52 @@
       "used_clip_indices": [
         3
       ]
+    },
+    "1EFKf7nNRhMZlYs7jKQ0dQxzsraUjOgMX": {
+      "name": "250808 아이칠린(ICHILLIN') - XL (Extra Love) 이지 8k 직캠 fancam @제일라아트홀 팬싸인회.mp4",
+      "source_md5": "24f73ad180b0c3594914ef1aa5c6eba4",
+      "next_clip": 6,
+      "complete": true,
+      "clips": [
+        {
+          "start": 12.0,
+          "end": 37.0,
+          "hook": "Energetic dance moves on stage"
+        },
+        {
+          "start": 42.0,
+          "end": 67.0,
+          "hook": "Captivating stage presence and performance"
+        },
+        {
+          "start": 78.0,
+          "end": 103.0,
+          "hook": "Stunning choreography and performance"
+        },
+        {
+          "start": 115.0,
+          "end": 140.0,
+          "hook": "Dynamic moves and bright smiles"
+        }
+      ],
+      "used_clip_indices": [
+        3
+      ]
     }
   },
-  "last_source_id": "1B30TSqnv-kM47a6UBphpNAD2QWB9vv_o",
-  "last_artist_key": "an yujin",
+  "last_source_id": "1EFKf7nNRhMZlYs7jKQ0dQxzsraUjOgMX",
+  "last_artist_key": "eji",
   "artist_cycle": [
     "karina",
     "eunbi",
     "kya",
     "yuna",
-    "an yujin"
+    "an yujin",
+    "eji"
   ],
   "completed_schedule_slots": [
     "2026-11-28|10:00",
-    "2026-11-29|10:00"
+    "2026-11-29|10:00",
+    "2026-11-29|20:00"
   ]
 }
