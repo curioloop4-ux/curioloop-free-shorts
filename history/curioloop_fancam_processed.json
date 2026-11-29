@@ -2,7 +2,8 @@
   "processed": [
     "13vzocJfDz-rAomFrZBIlsAeblfM_ldTa",
     "1B30TSqnv-kM47a6UBphpNAD2QWB9vv_o",
-    "1EFKf7nNRhMZlYs7jKQ0dQxzsraUjOgMX"
+    "1EFKf7nNRhMZlYs7jKQ0dQxzsraUjOgMX",
+    "110Z0x24fZQXUgO5Um4BFujo6hK5igeYQ"
   ],
   "sources": {
     "1ZQvFiV_0cBcjJjcTlnakOHBYChLYXR6d": {
@@ -462,21 +463,59 @@
       "used_clip_indices": [
         3
       ]
+    },
+    "110Z0x24fZQXUgO5Um4BFujo6hK5igeYQ": {
+      "name": "250804 최예나 - 착하다는 말이 제일 싫어 & 너만 아니면 돼  & 네모네모 @2025 음악중심 울산서머페스티벌.mp4",
+      "source_md5": "fb3db1c844443e4d2a8afe344ad9fa43",
+      "next_clip": 6,
+      "complete": true,
+      "clips": [
+        {
+          "start": 10.0,
+          "end": 35.0,
+          "hook": "Energetic pink stage performance"
+        },
+        {
+          "start": 60.0,
+          "end": 85.0,
+          "hook": "Charming choreography highlight"
+        },
+        {
+          "start": 180.0,
+          "end": 205.0,
+          "hook": "Vibrant stage presence"
+        },
+        {
+          "start": 295.0,
+          "end": 320.0,
+          "hook": "Catchy dance routine"
+        },
+        {
+          "start": 440.0,
+          "end": 465.0,
+          "hook": "Exciting finale performance"
+        }
+      ],
+      "used_clip_indices": [
+        3
+      ]
     }
   },
-  "last_source_id": "1EFKf7nNRhMZlYs7jKQ0dQxzsraUjOgMX",
-  "last_artist_key": "eji",
+  "last_source_id": "110Z0x24fZQXUgO5Um4BFujo6hK5igeYQ",
+  "last_artist_key": "yena",
   "artist_cycle": [
     "karina",
     "eunbi",
     "kya",
     "yuna",
     "an yujin",
-    "eji"
+    "eji",
+    "yena"
   ],
   "completed_schedule_slots": [
     "2026-11-28|10:00",
     "2026-11-29|10:00",
-    "2026-11-29|20:00"
+    "2026-11-29|20:00",
+    "2026-11-30|00:00"
   ]
 }
