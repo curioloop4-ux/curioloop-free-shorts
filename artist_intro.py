@@ -1067,33 +1067,26 @@ def main():
  target=os.getenv("TARGET_ARTIST","").strip()
  scanned=scan(drive,folder)
  candidates=scanned
- # Exact Drive IDs and content hashes are the cross-format deduplication keys.
- used_original_ids=set(done)
- used_original_md5s=set(done_hashes)
- fancam_history_path=R/"history"/"curioloop_fancam_processed.json"
- if fancam_history_path.exists():
-  fh=json.loads(fancam_history_path.read_text(encoding="utf-8"))
-  used_original_ids.update(fh.get("sources",{}).keys())
-  used_original_ids.update(fh.get("processed",[]))
-  for state in fh.get("sources",{}).values():
-   if state.get("source_md5"):used_original_md5s.add(str(state["source_md5"]).strip())
+ # Artist introductions use an independent rolling 20-upload cooldown.
+ # Fancam history is deliberately not consulted.
  rotation_path=R/"history"/"curioloop_artist_rotation.json"
- if rotation_path.exists():
-  rotation_data=json.loads(rotation_path.read_text(encoding="utf-8"))
-  used_original_ids.update(str(e.get("source_id")) for e in rotation_data.get("events",[]) if e.get("source_id"))
- # Backfill hashes for historical source IDs written before MD5 was stored.
- # This catches identical Drive copies even when Google assigned a new file ID.
- for used_id in sorted(used_original_ids):
+ rotation_data=json.loads(rotation_path.read_text(encoding="utf-8")) if rotation_path.exists() else {"events":[]}
+ intro_events=[e for e in rotation_data.get("events",[]) if e.get("format")=="artist_intro" and e.get("source_id")]
+ recent_source_ids=[str(e["source_id"]) for e in intro_events[-20:]]
+ if not recent_source_ids:
+  recent_source_ids=[str(record.get("drive_file_id")) for record in h.get("processed",[])[-20:] if record.get("drive_file_id")]
+ used_original_ids=set(recent_source_ids)
+ used_original_md5s=set()
+ for used_id in recent_source_ids:
   try:
    metadata=drive.files().get(fileId=used_id,fields="id,md5Checksum",supportsAllDrives=True).execute()
    checksum=str(metadata.get("md5Checksum","")).strip()
    if checksum:used_original_md5s.add(checksum)
   except Exception as exc:
-   print("Legacy source hash lookup unavailable:",used_id,type(exc).__name__)
+   print("Recent artist-intro source hash lookup unavailable:",used_id,type(exc).__name__)
  def source_was_used(item):
-  return (item["id"] in used_original_ids
-   or bool(item.get("md5Checksum") and item.get("md5Checksum") in used_original_md5s))
- print(f"Drive source pool: {len(candidates)} total; {len(used_original_ids)} original(s) already consumed across both formats are excluded.")
+  return (item["id"] in used_original_ids or bool(item.get("md5Checksum") and item.get("md5Checksum") in used_original_md5s))
+ print(f"Artist-intro-only rolling cooldown: {len(used_original_ids)} recent source(s) excluded; fancam sources are tracked independently.")
  # Only choose sources that the companion fancam pipeline can identify too.
  from curioloop_fancam import identify_artist as identify_fancam_artist
  blocked=("김채원","chaewon")
@@ -1125,13 +1118,10 @@ def main():
   candidates=[x for x in candidates if any(term in x["name"].casefold() for term in needles)]
   if not candidates:raise RuntimeError(f"No identifiable Drive video found for requested test artist: {target}")
   print(f"Manual artist filter: {target}; original-file deduplication remains active.")
- # Exclude every original already uploaded by either format, including manual targets.
+ # Exclude only the last 20 artist-intro source uploads; older originals can return.
  candidates=[x for x in candidates if not source_was_used(x)]
  if not candidates:
-  raise RuntimeError(
-   "No unused original Drive videos remain. Previously uploaded originals are excluded "
-   "across both CurioLoop formats; add new source files to continue."
-  )
+  raise RuntimeError("No artist-intro source outside the rolling 20-upload cooldown is currently eligible.")
  import random
  random.shuffle(candidates)
  print(
@@ -1186,10 +1176,7 @@ def main():
   rotation_data.setdefault("events",[]).append({"artist_key":selected_artist_key,"format":"artist_intro","source_id":item["id"],"youtube_video_id":vid,"published_at":datetime.now(timezone.utc).isoformat()})
   rotation_data["events"]=rotation_data["events"][-500:]
   rotation_path.write_text(json.dumps(rotation_data,ensure_ascii=False,indent=2),encoding="utf-8")
-  # Hand off the exact same Drive original to the companion fancam workflow.
-  queue_path=R/"history"/"artist_intro_fancam_queue.json"
-  queue_path.write_text(json.dumps({"drive_file_id":item["id"],"source_name":item["name"],"intro_video_id":vid,"intro_footage_start":round(rendered_source_start,3),"intro_footage_end":round(rendered_source_start+rendered_source_duration,3),"created_at":datetime.now(timezone.utc).isoformat()},ensure_ascii=False,indent=2),encoding="utf-8")
-  print("Fancam handoff queued for the exact same Drive source:",item["name"])
+  print("Artist-intro source history saved independently from fancam history:",item["name"])
   print(f"UPLOAD SUCCESS on fallback attempt {attempt}: {vid}")
   uploaded=True
   break
