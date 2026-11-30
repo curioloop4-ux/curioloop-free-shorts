@@ -6,6 +6,8 @@ from pathlib import Path
 import requests,edge_tts,time
 from PIL import Image, ImageDraw, ImageFont
 from google.oauth2.credentials import Credentials
+from google.auth.transport.requests import Request
+from google.auth.exceptions import RefreshError
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload,MediaIoBaseDownload
 R=Path(__file__).parent; W=R/"work_artist_intro"; W.mkdir(exist_ok=True)
@@ -29,6 +31,14 @@ def dur(p):
 def services():
  d=Credentials(None,refresh_token=need("FANCAMVERSE_REFRESH_TOKEN"),token_uri="https://oauth2.googleapis.com/token",client_id=need("FANCAMVERSE_CLIENT_ID"),client_secret=need("FANCAMVERSE_CLIENT_SECRET"),scopes=["https://www.googleapis.com/auth/drive.readonly"])
  y=Credentials(None,refresh_token=need("YOUTUBE_REFRESH_TOKEN"),token_uri="https://oauth2.googleapis.com/token",client_id=need("YOUTUBE_CLIENT_ID"),client_secret=need("YOUTUBE_CLIENT_SECRET"),scopes=["https://www.googleapis.com/auth/youtube.upload"])
+ # Match the CurioLoop fancam OAuth credentials and validate them before doing
+ # expensive source research/rendering. A failed refresh here means no upload
+ # request has been sent and no source should be marked as processed.
+ try:
+  y.refresh(Request())
+  print("CurioLoop YouTube OAuth preflight refresh succeeded; using the same YOUTUBE_* credentials as CurioLoop fancam.")
+ except RefreshError as exc:
+  raise RuntimeError("CurioLoop YouTube OAuth preflight failed before source selection or upload. The shared YOUTUBE_REFRESH_TOKEN was rejected; no video was uploaded. Check the same YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, and YOUTUBE_REFRESH_TOKEN used by the CurioLoop fancam workflow.") from exc
  return build("drive","v3",credentials=d),build("youtube","v3",credentials=y)
 def scan(drive,folder):
  q=[folder]; seen=set(); out=[]
@@ -1162,6 +1172,11 @@ def main():
   # network timeout can occur after YouTube accepted the upload, risking duplicates.
   try:
    vid,privacy=publish(yt,out,p,item["name"])
+  except RefreshError as exc:
+   raise RuntimeError(
+    f"YouTube upload was NOT attempted for {item['name']}; Google rejected the CurioLoop OAuth refresh before the upload request was sent. "
+    "No duplicate-upload retry is needed. The shared YOUTUBE_REFRESH_TOKEN must be checked against the working CurioLoop fancam workflow."
+   ) from exc
   except Exception as exc:
    if isinstance(exc,RuntimeError) and str(exc).startswith("Artist-intro slot "):
     raise RuntimeError(
