@@ -1108,31 +1108,22 @@ def main():
             state["complete"] = True
 
     files = list_source_videos(drive, folder_id)
-    # A Drive original is consumed after its first successful upload in either
-    # CurioLoop format. Artist identity is deliberately not part of deduplication.
-    used_original_ids = set(source_state) | set(history.get("processed", []))
-    used_original_md5s = {
-        str(state.get("source_md5", "")).strip()
-        for state in source_state.values() if state.get("source_md5")
-    }
-    intro_history_path = ROOT / "history" / "artist_intro_processed.json"
-    if intro_history_path.exists():
-        intro_history = json.loads(intro_history_path.read_text(encoding="utf-8"))
-        for record in intro_history.get("processed", []):
-            if record.get("drive_file_id"):
-                used_original_ids.add(str(record["drive_file_id"]))
-            if record.get("source_md5"):
-                used_original_md5s.add(str(record["source_md5"]).strip())
+    # Fancam has its own rolling 20-upload source cooldown. Artist-intro
+    # history is intentionally independent and is never included here.
     rotation_path = ROOT / "history" / "curioloop_artist_rotation.json"
-    if rotation_path.exists():
-        rotation_data = json.loads(rotation_path.read_text(encoding="utf-8"))
-        used_original_ids.update(
-            str(event.get("source_id")) for event in rotation_data.get("events", [])
-            if event.get("source_id")
-        )
-    # Legacy history entries may predate md5Checksum persistence. Resolve each
-    # consumed Drive ID directly so byte-identical copies under new IDs are blocked.
-    for used_id in sorted(used_original_ids):
+    rotation_data = json.loads(rotation_path.read_text(encoding="utf-8")) if rotation_path.exists() else {"events": []}
+    fancam_events = [
+        event for event in rotation_data.get("events", [])
+        if event.get("format") == "fancam" and event.get("source_id")
+    ]
+    recent_source_ids = [str(event["source_id"]) for event in fancam_events[-20:]]
+    if not recent_source_ids:
+        recent_source_ids = [str(value) for value in history.get("processed", [])[-20:]]
+        if history.get("last_source_id"):
+            recent_source_ids = (recent_source_ids + [str(history["last_source_id"])])[-20:]
+    used_original_ids = set(recent_source_ids)
+    used_original_md5s = set()
+    for used_id in recent_source_ids:
         try:
             metadata = drive.files().get(
                 fileId=used_id, fields="id,md5Checksum", supportsAllDrives=True
@@ -1141,10 +1132,10 @@ def main():
             if checksum:
                 used_original_md5s.add(checksum)
         except Exception as exc:
-            print(f"Legacy source hash lookup unavailable for {used_id}: {type(exc).__name__}")
+            print(f"Recent fancam source hash lookup unavailable for {used_id}: {type(exc).__name__}")
     print(
-        f"Cross-format original exclusion loaded: {len(used_original_ids)} used Drive ID(s), "
-        f"{len(used_original_md5s)} content hash(es), including legacy hash backfill."
+        f"Fancam-only rolling cooldown: {len(used_original_ids)} recent source(s) excluded; "
+        "artist-intro sources are tracked independently and older fancam sources can be reused."
     )
     coordinated_source_id = os.getenv("FANCAMVERSE_COORDINATED_SOURCE_ID", "").strip()
     if coordinated_source_id:
@@ -1305,6 +1296,12 @@ def main():
 
         used_indices = set(int(x) for x in state.get("used_clip_indices", []))
         available_indices = [i for i in range(1, len(clips) + 1) if i not in used_indices]
+        if not available_indices and item["id"] not in used_original_ids:
+            # This original has returned after the 20-upload cooldown. Allow its
+            # highlight windows to cycle again rather than blocking it forever.
+            used_indices = set()
+            available_indices = list(range(1, len(clips) + 1))
+            print("Fancam source is outside the 20-upload cooldown; resetting exhausted clip windows.")
         intro_start = os.getenv("FANCAMVERSE_INTRO_SOURCE_START", "").strip()
         intro_end = os.getenv("FANCAMVERSE_INTRO_SOURCE_END", "").strip()
         if intro_start and intro_end:
