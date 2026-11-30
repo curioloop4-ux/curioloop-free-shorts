@@ -670,6 +670,20 @@ def identify_artist(filename):
     # Explicit aliases for frequently encountered filename formats.
     # Match member names before group names to avoid assigning the wrong identity.
     extra_artists = [
+    # Explicit, filename-grounded aliases for sources that previously fell
+    # through to Gemini lookup. These do not require GEMINI_API_KEY.
+    explicit_sources = [
+        (("하이키 옐", "h1key yel", "h1-key yel", "h1key #yel", "yel #h1key"), "YEL", "H1-KEY"),
+        (("트리플에스 채연", "tripleS chaeyeon", "triples chaeyeon", "김채연"), "CHAEYEON", "tripleS"),
+    ]
+    for aliases, artist_name, group_name in explicit_sources:
+        if any(alias.casefold() in value for alias in aliases):
+            tags = [artist_name.title(), f"{group_name} {artist_name.title()}",
+                    f"{artist_name.title()} fancam", f"{group_name} fancam",
+                    "K-pop", "K-pop fancam", "K-pop Shorts", "Korean idol",
+                    "female idol", "Shorts"]
+            return artist_name, group_name, tags
+
         (("안유진", "an yujin", "anyujin", "yujin"), "AN YUJIN", "IVE"),
         (("유나", "yuna"), "YUNA", "ITZY"),
         (("지원", "jeewon", "jiwon"), "JEEWON", "KISS OF LIFE"),
