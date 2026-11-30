@@ -128,6 +128,7 @@ def profile(filename, target_hint=""):
   ("BABYMONSTER",["베이비몬스터","BABYMONSTER"],["BABYMONSTER"],2024),
   ("fromis_9",["프로미스나인","fromis_9"],["fromis_9"],2018),
   ("tripleS",["트리플에스","tripleS"],["tripleS"],2023),
+  ("H1-KEY",["하이키","H1KEY","H1-KEY"],["H1-KEY"],2022),
  ]
  artist_names={
   "장원영":"Jang Wonyoung","원영":"Wonyoung","wonyoung":"Wonyoung",
@@ -144,12 +145,19 @@ def profile(filename, target_hint=""):
   "지수":"Jisoo","제니":"Jennie","로제":"Rosé","리사":"Lisa",
   "엄지":"Umji","신비":"SinB","은하":"Eunha","소원":"Sowon","예린":"Yerin","유주":"Yuju",
   "츄":"Chuu","희진":"Heejin","김립":"Kim Lip","진솔":"Jinsoul","최리":"Choerry",
+  "옐":"Yel","yel":"Yel","채연":"Kim Chaeyeon","김채연":"Kim Chaeyeon","chaeyeon":"Kim Chaeyeon",
  }
  stop_words={"직캠","안방","음악","중심","인기가요","뮤직","뱅크","엠카","쇼챔","팬캠","페이스캠","풀캠","가로캠","세로캠","무대","컴백","타이틀","티저","비하인드","공식","프로필","생일","멤버","아이돌"}
  if not target:
   # Only accept an explicit, known artist alias in the source filename.
-  matches=[alias for alias in artist_names if alias.casefold() in stem.casefold()]
-  target=max(matches,key=len) if matches else ""
+  # Disambiguate short stage names using the explicit group in the filename.
+  if any(x in stem.casefold() for x in ("tripleS".casefold(),"트리플에스")) and any(x in stem.casefold() for x in ("채연","chaeyeon")):
+   target="김채연"
+  elif any(x in stem.casefold() for x in ("h1key","h1-key","하이키")) and any(x in stem.casefold() for x in ("옐","yel")):
+   target="옐"
+  else:
+   matches=[alias for alias in artist_names if alias.casefold() in stem.casefold()]
+   target=max(matches,key=len) if matches else ""
  if not target or target.casefold() not in {name.casefold() for name in artist_names}:
   raise RuntimeError("SKIPPED_UNKNOWN_ARTIST: no recognized artist name in source filename: "+filename)
  target=next(name for name in artist_names if name.casefold()==target.casefold())
