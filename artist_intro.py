@@ -982,8 +982,12 @@ def intro_publish_at_kst(publish_time):
  now=datetime.now(ZoneInfo("Asia/Seoul"))
  publish_at=now.replace(hour=hour,minute=minute,second=0,microsecond=0)+timedelta(minutes=30)
  if publish_at<=now+timedelta(minutes=2):
-  raise RuntimeError(f"Artist-intro slot {publish_time} + 30 minutes ({publish_at:%H:%M} KST) has passed or is too close. Refusing immediate publication.")
- print(f"Artist-intro fixed publication slot: {publish_time} + 30 minutes = {publish_at:%H:%M} KST.")
+  publish_at+=timedelta(days=1)
+  print(
+   f"Configured artist-intro slot {publish_time} + 30 minutes has passed; "
+   f"rolling publication to the next day at {publish_at:%H:%M} KST."
+  )
+ print(f"Artist-intro publication slot: {publish_time} + 30 minutes = {publish_at:%Y-%m-%d %H:%M} KST.")
  return publish_at.isoformat(timespec="seconds")
 def set_start_frame_thumbnail(yt,video_id,video_path):
  thumbnail_path=W/(video_id+"_start_frame.jpg")
@@ -1159,6 +1163,11 @@ def main():
   try:
    vid,privacy=publish(yt,out,p,item["name"])
   except Exception as exc:
+   if isinstance(exc,RuntimeError) and str(exc).startswith("Artist-intro slot "):
+    raise RuntimeError(
+     f"YouTube upload was NOT attempted for {item['name']}; the publication-time precheck failed: {exc}. "
+     "No duplicate-upload retry is needed for this precheck failure."
+    ) from exc
    raise RuntimeError(
     f"YouTube upload result is uncertain for {item['name']}; stopping to prevent duplicate uploads. "
     f"Earlier source failures: {' | '.join(failures[-5:])}"
