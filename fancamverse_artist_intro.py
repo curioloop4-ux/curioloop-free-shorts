@@ -1062,40 +1062,33 @@ def main():
   return aliases.get(raw,raw)
 
  if target:
-  # An explicit manual test target takes precedence over rotation history.
+  # An explicit manual test target narrows the artist pool, but never bypasses
+  # original-source deduplication.
   target_key=target.casefold()
   aliases={"wonyoung":["장원영","원영","wonyoung"],"eunha":["은하","eunha"]}
   needles=aliases.get(target_key,[target_key])
   candidates=[x for x in candidates if any(term in x["name"].casefold() for term in needles)]
   if not candidates:raise RuntimeError(f"No identifiable Drive video found for requested test artist: {target}")
-  print(f"Manual artist target: {target}; automatic artist rotation bypassed.")
- else:
-  processed_records=h.get("processed",[])
-  seen_artist_keys={history_artist_key(record) for record in processed_records}
-  seen_artist_keys.discard("")
-  fresh_artist_keys={artist_key_by_id[x["id"]] for x in candidates if artist_key_by_id[x["id"]] not in seen_artist_keys}
-  if fresh_artist_keys:
-   candidates=[x for x in candidates if artist_key_by_id[x["id"]] in fresh_artist_keys]
-   print("Artist rotation: excluding every previously featured artist while new artists remain.")
-   print("Previously featured artist keys:",", ".join(sorted(seen_artist_keys)) or "none")
-   print("Eligible new artist keys:",", ".join(sorted(fresh_artist_keys)))
-  else:
-   # Once every available artist has appeared, restart with the least-recently featured artist.
-   latest_seen={}
-   for index,record in enumerate(processed_records):
-    key=history_artist_key(record)
-    if key:latest_seen[key]=index
-   oldest_key=min({artist_key_by_id[x["id"]] for x in candidates},
-    key=lambda key:latest_seen.get(key,-1))
-   candidates=[x for x in candidates if artist_key_by_id[x["id"]]==oldest_key]
-   print(f"Artist rotation cycle complete; restarting with least-recently featured artist: {oldest_key}.")
-  import random
-  fresh_candidates=[x for x in candidates if not source_was_used(x)]
-  used_candidates=[x for x in candidates if source_was_used(x)]
-  random.shuffle(fresh_candidates)
-  random.shuffle(used_candidates)
-  candidates=fresh_candidates+used_candidates
-  print(f"Source rotation within selected artist pool: {len(fresh_candidates)} unused originals, {len(used_candidates)} previously used originals.")
+  print(f"Manual artist target: {target}; only the artist filter is applied.")
+
+ # Artist and group repetition is allowed. Deduplicate strictly at the
+ # original-video level (Drive ID, content MD5, and normalized source name).
+ # Never fall back to a previously used original, even when the pool is small.
+ import random
+ fresh_candidates=[x for x in candidates if not source_was_used(x)]
+ used_count=len(candidates)-len(fresh_candidates)
+ if not fresh_candidates:
+  raise RuntimeError(
+   f"No unused original videos remain among {len(candidates)} identifiable sources "
+   f"({used_count} previously used). Add new original videos to the Drive folder; "
+   "artist/group repetition is allowed, but reusing the same original is blocked."
+  )
+ random.shuffle(fresh_candidates)
+ candidates=fresh_candidates
+ print(
+  f"Original-only rotation: {len(candidates)} unused originals eligible; "
+  f"{used_count} previously used originals excluded. Artist/group repetition is allowed."
+ )
  # Retry another unused Drive original whenever research, download, rendering,
  # or validation fails. A source is not marked processed until YouTube accepts it.
  # This allows newly added Drive videos to act as same-run fallback candidates.
