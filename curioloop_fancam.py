@@ -669,7 +669,6 @@ def identify_artist(filename):
 
     # Explicit aliases for frequently encountered filename formats.
     # Match member names before group names to avoid assigning the wrong identity.
-    extra_artists = [
     # Explicit, filename-grounded aliases for sources that previously fell
     # through to Gemini lookup. These do not require GEMINI_API_KEY.
     explicit_sources = [
@@ -684,6 +683,7 @@ def identify_artist(filename):
                     "female idol", "Shorts"]
             return artist_name, group_name, tags
 
+    extra_artists = [
         (("안유진", "an yujin", "anyujin", "yujin"), "AN YUJIN", "IVE"),
         (("유나", "yuna"), "YUNA", "ITZY"),
         (("지원", "jeewon", "jiwon"), "JEEWON", "KISS OF LIFE"),
