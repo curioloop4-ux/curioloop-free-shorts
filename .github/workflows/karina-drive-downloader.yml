@@ -1,0 +1,52 @@
+name: Download Latest Karina Videos from Google Drive
+
+on:
+  workflow_dispatch:
+    inputs:
+      filename_keyword:
+        description: "Google Drive 파일명 검색어 (기본값: 카리나)"
+        required: false
+        type: string
+        default: "카리나"
+      max_downloads:
+        description: "최신 파일 다운로드 개수 (최대 20)"
+        required: true
+        type: number
+        default: 5
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Google Drive dependencies
+        run: python -m pip install --upgrade google-api-python-client google-auth
+
+      - name: Search and download newest Karina files from Drive
+        env:
+          FANCAMVERSE_CLIENT_ID: ${{ secrets.FANCAMVERSE_CLIENT_ID }}
+          FANCAMVERSE_CLIENT_SECRET: ${{ secrets.FANCAMVERSE_CLIENT_SECRET }}
+          FANCAMVERSE_REFRESH_TOKEN: ${{ secrets.FANCAMVERSE_REFRESH_TOKEN }}
+          DRIVE_FILENAME_KEYWORD: ${{ inputs.filename_keyword }}
+          MAX_DOWNLOADS: ${{ inputs.max_downloads }}
+        run: python scripts/karina_drive_downloader.py
+
+      - name: Package downloaded videos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: karina-google-drive-videos
+          path: karina_drive_downloads/
+          if-no-files-found: warn
+          retention-days: 7
