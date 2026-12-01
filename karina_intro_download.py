@@ -81,6 +81,8 @@ def main():
                 encoding="utf-8",
             )
             history = {"opening_frames": {}, "used_background_music_ids": []}
+            os.environ["INTRO_SOURCE_OFFSET_SECONDS"] = "10"
+            os.environ["INTRO_VIDEO_CRF"] = "17"
             rendered = artist_intro.render(source, profile, history, drive, folder)
             if not rendered.exists() or rendered.stat().st_size < 100_000:
                 raise RuntimeError("Rendered MP4 is missing or unexpectedly small.")
