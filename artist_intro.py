@@ -893,10 +893,15 @@ def render(src,p,hist,drive,folder):
     print(f"Selected high-motion segment {variant+1}/{len(disjoint)}: {start:.1f}s–{start+footage:.1f}s; motion score={motion_score:.2f}")
    hist["last_render_source_start"]=round(start,3);hist["last_render_source_duration"]=round(footage,3)
   else:
-   print("Motion scan had too few frames; using centered source segment.")
+   if variant>0:
+    selection_error="Motion scan found too few frames to choose a distinct Karina segment; refusing to repeat the centered segment."
+   else:
+    print("Motion scan had too few frames; using centered source segment.")
    hist["last_render_source_start"]=round(start,3);hist["last_render_source_duration"]=round(footage,3)
  except Exception as e:
   print("Motion scan unavailable; using centered source segment:",type(e).__name__)
+  if variant>0:
+   selection_error=f"Motion analysis failed; refusing to reuse a potentially repeated segment ({type(e).__name__})."
   hist["last_render_source_start"]=round(start,3);hist["last_render_source_duration"]=round(footage,3)
  if selection_error:
   raise RuntimeError(selection_error)
