@@ -647,33 +647,73 @@ def profile(filename, target_hint=""):
     sentences.append(f"Other reporting also noted that {detail2}")
    news_explanation=" ".join(sentences);facts.append(news_explanation)
   print(f"News research: collected={len(articles)}; top_issue={news_title or 'omitted'}; articles={news_article_count}; independent_outlets={len(news_outlets)}.")
- # Build a concise intro, reserve room for the leading news issue, then add extra profile facts.
+ # Build each intro around verified career details, not a fixed list of profile trivia.
+ # Rotate the opening and select different sourced biography highlights on each run.
  news_fact=facts[-1] if news_explanation else ""
  base_facts=facts[:-1] if news_explanation else facts
- intro_facts=base_facts
- extra_facts=[]
+ run_number=max(1,int(os.getenv("GITHUB_RUN_NUMBER","1")))
+ openings=[
+  f"Beyond her stage presence, {artist} has a story worth getting to know.",
+  f"There is more to {artist} than what audiences see on stage.",
+  f"Get to know the person and career behind {artist}'s performances.",
+  f"{artist}'s journey offers more than memorable performances.",
+  f"Here is a closer look at what makes {artist}'s career distinctive.",
+  f"From her career milestones to the details fans remember, this is {artist}."
+ ]
+ if group!="Group affiliation not confirmed":
+  openings=[
+   f"Beyond the performances, {artist} has built her own identity in {group}.",
+   f"What makes {artist} stand out goes beyond her role in {group}.",
+   f"Take a closer look at {artist}'s journey with {group} and beyond.",
+   f"{artist} is known as a member of {group}, but there is more to her story.",
+   f"Meet {artist} through the moments that have shaped her career.",
+   f"From {group} to her individual milestones, here is {artist}'s story."
+  ]
  narration_parts=[]
  word_budget=125
  def add_if_fits(sentence, force=False):
+  sentence=plain(sentence).strip()
+  if not sentence:return False
+  if sentence[-1] not in ".!?":sentence+="."
   candidate=" ".join(narration_parts+[sentence])
   if len(candidate.split())<=word_budget or (force and not narration_parts):
    narration_parts.append(sentence)
    return True
   return False
- for sentence in intro_facts:
+ add_if_fits(openings[(run_number-1)%len(openings)],force=True)
+ # Career anecdotes and concrete milestones were previously extracted but never
+ # inserted into the narration. Rotate through them so repeat runs do not reuse
+ # the same two details in the same order.
+ highlight_pool=[]
+ for detail in translated_highlights:
+  detail=plain(detail).strip().rstrip(". ")
+  if len(detail.split())<8:continue
+  if any(similarity(detail,prior)>=0.72 for prior in highlight_pool):continue
+  highlight_pool.append(detail)
+ if highlight_pool:
+  count=min(3,len(highlight_pool))
+  start_index=((run_number-1)*2)%len(highlight_pool)
+  rotated=[highlight_pool[(start_index+i)%len(highlight_pool)] for i in range(len(highlight_pool))]
+  selected_highlights=rotated[:count]
+ else:
+  selected_highlights=[]
+ for detail in selected_highlights:
+  add_if_fits(detail)
+ # Add only a few supporting profile facts after the story-specific details.
+ # Skip the generic "Meet..." sentence because the opening already introduces her.
+ supporting_facts=base_facts[1:] if base_facts and base_facts[0].startswith("Meet ") else base_facts
+ for sentence in supporting_facts:
+  if len(narration_parts)>=5:break
+  if any(similarity(sentence,existing)>=0.72 for existing in narration_parts):continue
   add_if_fits(sentence)
  if news_fact:
   news_sentences=[x.strip() for x in re.split(r"(?<=[.!?])\s+",news_fact) if x.strip()]
-  # Keep the main issue and its key verified explanation ahead of secondary profile trivia.
   compact_news=" ".join(news_sentences[:2])
   if not add_if_fits(compact_news):
-   # Shorten only the news wording if needed; retain the issue rather than dropping it.
    compact_news=" ".join(news_sentences[:1])
    if not add_if_fits(compact_news):
     compact_news="The main recent story is "+(news_title or "a widely covered development")+"."
     add_if_fits(compact_news)
- for sentence in extra_facts:
-  add_if_fits(sentence)
  narration=" ".join(narration_parts)
  # Sparse research must not produce an unusably short video. Add a transparent
  # editorial bridge (not invented biography) only when verified facts are scarce.
