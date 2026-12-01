@@ -855,6 +855,9 @@ def render(src,p,hist,drive,folder):
  # Choose the most visually active continuous segment instead of always taking
  # the middle of the source, which can be a static close-up.
  start=max(0,(source_len-footage)/2)
+ offset_seconds=max(0.0,float(os.getenv("INTRO_SOURCE_OFFSET_SECONDS","0")))
+ variant=max(0,int(os.getenv("INTRO_SEGMENT_VARIANT","0")))
+ selection_error=None
  try:
   motion=subprocess.run(["ffmpeg","-v","error","-i",str(src),"-vf","fps=2,scale=48:80:flags=area,format=gray","-f","rawvideo","-pix_fmt","gray","pipe:1"],capture_output=True,check=True).stdout
   frame_size=48*80
@@ -866,10 +869,28 @@ def render(src,p,hist,drive,folder):
    b=motion[idx*frame_size:(idx+1)*frame_size]
    diffs.append(sum(abs(x-y) for x,y in zip(a,b))/frame_size)
   if frame_count>=window and len(diffs)>window:
-   scores=[(sum(diffs[i+1:i+window]),i) for i in range(frame_count-window+1)]
-   motion_score,best_index=max(scores)
-   start=min(best_index/2,max(0,source_len-footage))
-   print(f"Selected high-motion fancam segment: {start:.1f}s–{start+footage:.1f}s; motion score={motion_score:.2f}")
+   # Select the next-best non-overlapping segment for each manual workflow run.
+   latest_base_start=max(0.0,source_len-footage-offset_seconds)
+   latest_frame=int(latest_base_start*2)
+   scores=sorted(
+    ((sum(diffs[i+1:i+window]),i) for i in range(min(frame_count-window+1,latest_frame+1))),
+    reverse=True
+   )
+   disjoint=[]
+   for score,index in scores:
+    if all(abs(index-used_index)>=window for _,used_index in disjoint):
+     disjoint.append((score,index))
+   if not disjoint:
+    selection_error="Motion scan found no eligible segment after applying the requested 10-second offset."
+   elif variant>=len(disjoint):
+    selection_error=(
+     f"No unused non-overlapping high-motion segment remains for run variant {variant+1}; "
+     f"only {len(disjoint)} distinct segment(s) fit this source and video duration."
+    )
+   else:
+    motion_score,best_index=disjoint[variant]
+    start=min(best_index/2,max(0,source_len-footage))
+    print(f"Selected high-motion segment {variant+1}/{len(disjoint)}: {start:.1f}s–{start+footage:.1f}s; motion score={motion_score:.2f}")
    hist["last_render_source_start"]=round(start,3);hist["last_render_source_duration"]=round(footage,3)
   else:
    print("Motion scan had too few frames; using centered source segment.")
@@ -877,8 +898,9 @@ def render(src,p,hist,drive,folder):
  except Exception as e:
   print("Motion scan unavailable; using centered source segment:",type(e).__name__)
   hist["last_render_source_start"]=round(start,3);hist["last_render_source_duration"]=round(footage,3)
- # Optional per-run offset: advance within the already selected source segment.
- offset_seconds=max(0.0,float(os.getenv("INTRO_SOURCE_OFFSET_SECONDS","0")))
+ if selection_error:
+  raise RuntimeError(selection_error)
+ # Optional per-run offset: advance within the selected segment.
  if offset_seconds:
   max_start=max(0.0,source_len-footage)
   if start+offset_seconds>max_start:
