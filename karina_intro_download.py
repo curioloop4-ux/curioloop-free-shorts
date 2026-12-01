@@ -83,6 +83,12 @@ def main():
             history = {"opening_frames": {}, "used_background_music_ids": []}
             os.environ["INTRO_SOURCE_OFFSET_SECONDS"] = "10"
             os.environ["INTRO_VIDEO_CRF"] = "17"
+            # The prior renderer always chose the single highest-motion segment.
+            # Start this rotation at variant 1 so the next output differs from it;
+            # every new manual workflow run advances to another non-overlapping segment.
+            run_number = max(1, int(os.getenv("GITHUB_RUN_NUMBER", "1")))
+            os.environ["INTRO_SEGMENT_VARIANT"] = str(run_number)
+            print(f"Karina segment rotation: selecting non-overlapping segment variant {run_number + 1}.")
             rendered = artist_intro.render(source, profile, history, drive, folder)
             if not rendered.exists() or rendered.stat().st_size < 100_000:
                 raise RuntimeError("Rendered MP4 is missing or unexpectedly small.")
