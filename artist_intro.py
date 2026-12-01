@@ -670,20 +670,50 @@ def profile(filename, target_hint=""):
    f"From {group} to her individual milestones, here is {artist}'s story."
   ]
  narration_parts=[]
+ accepted_fact_keys=set()
  word_budget=125
+ def semantic_fact_keys(sentence):
+  # Detect repeated biographical facts even when the wording is different.
+  value=plain(sentence).casefold()
+  keys=set()
+  year=re.search(r"\\b(19\\d{2}|20\\d{2})\\b",value)
+  if year and re.search(r"born|birth|birthday|출생|태어|생년",value):
+   keys.add("birth-year:"+year.group(1))
+  if re.search(r"real name|birth name|given name|본명|실명",value):
+   name=re.search(r"(?:real name|birth name|given name|본명|실명)(?:\\s+is)?\\s+(?:her\\s+)?([a-z]+(?:\\s+[a-z]+){1,2})",value)
+   if name:keys.add("real-name:"+re.sub(r"[^a-z]","",name.group(1)))
+  for label,pattern in (
+   ("height",r"(?:height|tall|키|신장)[^0-9]{0,18}(\\d{2,3}(?:\\.\\d+)?\\s*(?:cm|센티미터))"),
+   ("weight",r"(?:weight|weighs|몸무게|체중)[^0-9]{0,18}(\\d{2,3}(?:\\.\\d+)?\\s*(?:kg|킬로그램))"),
+  ):
+   match=re.search(pattern,value,re.I)
+   if match:keys.add(label+":"+re.sub(r"[^0-9.]","",match.group(1)))
+  debut=re.search(r"(?:debut(?:ed)?(?: in)?|데뷔(?:한)?(?:\s*년도)?)[^0-9]{0,12}(19\\d{2}|20\\d{2})",value)
+  if debut:keys.add("debut-year:"+debut.group(1))
+  return keys
  def add_if_fits(sentence, force=False):
   sentence=plain(sentence).strip()
   if not sentence:return False
   if sentence[-1] not in ".!?":sentence+="."
+  fact_keys=semantic_fact_keys(sentence)
+  if fact_keys & accepted_fact_keys:
+   print("Skipped repeated biographical fact:",sentence)
+   return False
   candidate=" ".join(narration_parts+[sentence])
   if len(candidate.split())<=word_budget or (force and not narration_parts):
    narration_parts.append(sentence)
+   accepted_fact_keys.update(fact_keys)
    return True
   return False
  add_if_fits(openings[(run_number-1)%len(openings)],force=True)
- # Career anecdotes and concrete milestones were previously extracted but never
- # inserted into the narration. Rotate through them so repeat runs do not reuse
- # the same two details in the same order.
+ # Keep core profile information near the beginning, but never repeat the same
+ # fact later through a differently worded biography highlight.
+ supporting_facts=base_facts[1:] if base_facts and base_facts[0].startswith("Meet ") else base_facts
+ for sentence in supporting_facts:
+  if len(narration_parts)>=5:break
+  if any(similarity(sentence,existing)>=0.72 for existing in narration_parts):continue
+  add_if_fits(sentence)
+ # Rotate verified career details after the concise profile introduction.
  highlight_pool=[]
  for detail in translated_highlights:
   detail=plain(detail).strip().rstrip(". ")
@@ -699,13 +729,6 @@ def profile(filename, target_hint=""):
   selected_highlights=[]
  for detail in selected_highlights:
   add_if_fits(detail)
- # Add only a few supporting profile facts after the story-specific details.
- # Skip the generic "Meet..." sentence because the opening already introduces her.
- supporting_facts=base_facts[1:] if base_facts and base_facts[0].startswith("Meet ") else base_facts
- for sentence in supporting_facts:
-  if len(narration_parts)>=5:break
-  if any(similarity(sentence,existing)>=0.72 for existing in narration_parts):continue
-  add_if_fits(sentence)
  if news_fact:
   news_sentences=[x.strip() for x in re.split(r"(?<=[.!?])\s+",news_fact) if x.strip()]
   compact_news=" ".join(news_sentences[:2])
