@@ -40,19 +40,25 @@ def main():
     folder = required("FANCAMVERSE_DRIVE_FOLDER_ID")
     drive = drive_client()
     all_videos = artist_intro.scan(drive, folder)
+    # The requested source is specifically the 2026-11-28 original.
+    # Require both the date token and Karina's name; never silently fall back
+    # to another date's source.
     matches = [
         item for item in all_videos
-        if "카리나" in item.get("name", "").casefold()
-        or "karina" in item.get("name", "").casefold()
+        if "261128" in item.get("name", "").casefold()
+        and (
+            "카리나" in item.get("name", "").casefold()
+            or "karina" in item.get("name", "").casefold()
+        )
     ]
     if not matches:
         raise RuntimeError(
-            "No Karina-named video was found in the configured Google Drive folder. "
-            "The workflow only selects files whose filename contains Karina or 카리나; "
-            "it will not guess the artist from unrelated footage."
+            "No matching 261128 Karina original was found in the configured Google Drive folder. "
+            "The workflow requires both 261128 and Karina/카리나 in the filename; "
+            "it will not silently use a different date or guess the artist."
         )
 
-    print(f"Found {len(matches)} Karina source video(s); newest files are tried first.")
+    print(f"Found {len(matches)} matching 261128 Karina original(s); newest matching files are tried first.")
     failures = []
     for attempt, item in enumerate(matches[:10], 1):
         print(f"RENDER ATTEMPT {attempt}/{min(len(matches), 10)}: {item['name']}")
