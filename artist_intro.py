@@ -682,12 +682,13 @@ def profile(filename, target_hint=""):
   if re.search(r"real name|birth name|given name|본명|실명",value):
    name=re.search(r"(?:real name|birth name|given name|본명|실명)(?:\s+is)?\s+(?:her\s+)?([a-z]+(?:\s+[a-z]+){1,2})",value)
    if name:keys.add("real-name:"+re.sub(r"[^a-z]","",name.group(1)))
-  for label,pattern in (
-   ("height",r"(?:height|tall|키|신장)[^0-9]{0,18}(\d{2,3}(?:\.\d+)?\s*(?:cm|센티미터))"),
-   ("weight",r"(?:weight|weighs|몸무게|체중)[^0-9]{0,18}(\d{2,3}(?:\.\d+)?\s*(?:kg|킬로그램))"),
+  for label,context,unit in (
+   ("height",r"height|tall|키|신장",r"(\d{2,3}(?:\.\d+)?\s*(?:cm|센티미터))"),
+   ("weight",r"weight|weighs|몸무게|체중",r"(\d{2,3}(?:\.\d+)?\s*(?:kg|킬로그램))"),
   ):
-   match=re.search(pattern,value,re.I)
-   if match:keys.add(label+":"+re.sub(r"[^0-9.]","",match.group(1)))
+   if re.search(context,value,re.I):
+    match=re.search(unit,value,re.I)
+    if match:keys.add(label+":"+re.sub(r"[^0-9.]","",match.group(1)))
   debut=re.search(r"(?:debut(?:ed)?(?: in)?|데뷔(?:한)?(?:\s*년도)?)[^0-9]{0,12}(19\d{2}|20\d{2})",value)
   if debut:keys.add("debut-year:"+debut.group(1))
   return keys
