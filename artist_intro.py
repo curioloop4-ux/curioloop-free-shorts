@@ -957,8 +957,9 @@ def render(src,p,hist,drive,folder):
       f"segment {selected_variant+1}/{len(disjoint)}."
      )
     motion_score,best_index=disjoint[selected_variant]
-    start=min(best_index/2,max(0,source_len-footage))
-    print(f"Selected high-motion segment {selected_variant+1}/{len(disjoint)}: {start:.1f}s–{start+footage:.1f}s; motion score={motion_score:.2f}")
+    base_start=best_index/2
+    start=min(offset_seconds+base_start,max(0,source_len-footage))
+    print(f"Selected high-motion segment {selected_variant+1}/{len(disjoint)}: base={base_start:.1f}s, offset=+{offset_seconds:.1f}s, final={start:.1f}s–{start+footage:.1f}s; motion score={motion_score:.2f}")
    hist["last_render_source_start"]=round(start,3);hist["last_render_source_duration"]=round(footage,3)
   else:
    if variant>0:
