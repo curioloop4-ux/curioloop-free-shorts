@@ -1,0 +1,50 @@
+name: Karina Latest Video Finder
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_url:
+        description: "다운로드 허가를 받은 영상의 YouTube URL (비우면 최신 영상 검색만)"
+        required: false
+        type: string
+      confirm_rights:
+        description: "이 영상의 저작권자이거나 다운로드 및 이용 허가를 받았습니다"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  find-and-download:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install yt-dlp
+        run: python -m pip install --upgrade yt-dlp
+
+      - name: Search recent Karina videos and download authorized URL
+        env:
+          VIDEO_URL: ${{ inputs.video_url }}
+          CONFIRM_RIGHTS: ${{ inputs.confirm_rights }}
+        run: python scripts/karina_video_finder.py
+
+      - name: Upload search results and downloaded file
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: karina-latest-videos
+          path: |
+            karina_latest_results.json
+            downloads/
+          if-no-files-found: warn
+          retention-days: 7
