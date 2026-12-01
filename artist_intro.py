@@ -945,15 +945,19 @@ def render(src,p,hist,drive,folder):
      disjoint.append((score,index))
    if not disjoint:
     selection_error="Motion scan found no eligible segment after applying the requested 10-second offset."
-   elif variant>=len(disjoint):
-    selection_error=(
-     f"No unused non-overlapping high-motion segment remains for run variant {variant+1}; "
-     f"only {len(disjoint)} distinct segment(s) fit this source and video duration."
-    )
    else:
-    motion_score,best_index=disjoint[variant]
+    # GitHub run numbers keep increasing even when an earlier run failed.
+    # Wrap the run variant across the distinct segments available in this
+    # source instead of failing solely because the workflow run number is high.
+    selected_variant=variant % len(disjoint)
+    if variant>=len(disjoint):
+     print(
+      f"Segment rotation wrapped: run variant {variant+1} maps to available "
+      f"segment {selected_variant+1}/{len(disjoint)}."
+     )
+    motion_score,best_index=disjoint[selected_variant]
     start=min(best_index/2,max(0,source_len-footage))
-    print(f"Selected high-motion segment {variant+1}/{len(disjoint)}: {start:.1f}s–{start+footage:.1f}s; motion score={motion_score:.2f}")
+    print(f"Selected high-motion segment {selected_variant+1}/{len(disjoint)}: {start:.1f}s–{start+footage:.1f}s; motion score={motion_score:.2f}")
    hist["last_render_source_start"]=round(start,3);hist["last_render_source_duration"]=round(footage,3)
   else:
    if variant>0:
