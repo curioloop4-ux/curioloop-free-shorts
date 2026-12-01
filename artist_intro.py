@@ -877,6 +877,15 @@ def render(src,p,hist,drive,folder):
  except Exception as e:
   print("Motion scan unavailable; using centered source segment:",type(e).__name__)
   hist["last_render_source_start"]=round(start,3);hist["last_render_source_duration"]=round(footage,3)
+ # Optional per-run offset: advance within the already selected source segment.
+ offset_seconds=max(0.0,float(os.getenv("INTRO_SOURCE_OFFSET_SECONDS","0")))
+ if offset_seconds:
+  max_start=max(0.0,source_len-footage)
+  if start+offset_seconds>max_start:
+   raise RuntimeError(f"Cannot advance selected segment by {offset_seconds:.1f}s; source has insufficient remaining footage.")
+  start+=offset_seconds
+  hist["last_render_source_start"]=round(start,3)
+  print(f"Applied source-segment start offset: +{offset_seconds:.1f}s; new source start={start:.1f}s.")
  def clean_overlay_text(value):
   value=unicodedata.normalize("NFKC",str(value or ""))
   kept=[]
@@ -890,7 +899,7 @@ def render(src,p,hist,drive,folder):
  font="/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc";bold="/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
  # Show all call-to-action lines together, centered, during only the final 3 seconds.
  cta=W/"cta_artist_intro.png"
- card=Image.new("RGBA",(1080,1800),(0,0,0,0));draw=ImageDraw.Draw(card)
+ card=Image.new("RGBA",(1080,1920),(0,0,0,0));draw=ImageDraw.Draw(card)
  regular=ImageFont.truetype(bold,42);heavy=ImageFont.truetype(bold,36)
  def draw_cta_line(text,y,face,fill):
   b=draw.textbbox((0,0),text,font=face,stroke_width=3)
@@ -918,10 +927,10 @@ def render(src,p,hist,drive,folder):
  if not subtitle_filters: raise RuntimeError("No timed subtitle overlays were generated")
  print("Burn-in subtitle overlays:",len(subtitle_filters))
  fc=(
-  "[0:v]scale=1080:1800:force_original_aspect_ratio=increase,crop=1080:1800,setsar=1,fps=30,format=yuv420p,settb=AVTB,trim=duration=1.5,setpts=PTS-STARTPTS,"
+  "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,format=yuv420p,settb=AVTB,trim=duration=1.5,setpts=PTS-STARTPTS,"
   f"drawtext=fontfile={bold}:text='{name}':fontcolor=white:fontsize=76:borderw=3:bordercolor=black@0.8:x=(w-text_w)/2:y=h-390,"
   f"drawtext=fontfile={font}:text='{group}':fontcolor=white:fontsize=38:borderw=2:bordercolor=black@0.8:x=(w-text_w)/2:y=h-300[v0];"
-  f"[1:v]trim=start={start:.3f}:duration={footage:.3f},setpts=PTS-STARTPTS,scale=1080:1800:force_original_aspect_ratio=increase,crop=1080:1800,setsar=1,fps=30,format=yuv420p,settb=AVTB[v1];"
+  f"[1:v]trim=start={start:.3f}:duration={footage:.3f},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,format=yuv420p,settb=AVTB[v1];"
   f"[v0][v1]concat=n=2:v=1:a=0,format=yuv420p{''.join(subtitle_filters)}[vbase];"
  )
  fc+=f"[3:v]format=rgba,fade=t=in:st={cta_start:.3f}:d=0.4:alpha=1[cta];"
@@ -978,10 +987,10 @@ def render(src,p,hist,drive,folder):
  else:fc+="[voice]anull[a]"
  ffmpeg_args=["ffmpeg","-y","-loop","1","-t","1.5","-i",str(still),"-i",str(src),"-i",str(audio),"-loop","1","-i",str(cta)]
  if music_item:ffmpeg_args+=["-i",str(music_path)]
- ffmpeg_args+=["-filter_complex_threads","1","-filter_complex",fc,"-map","[v]","-map","[a]","-t",f"{length:.3f}","-r","30","-c:v","libx264","-preset","medium","-crf","20","-c:a","aac","-b:a","192k","-movflags","+faststart",str(out)]
+ ffmpeg_args+=["-filter_complex_threads","1","-filter_complex",fc,"-map","[v]","-map","[a]","-t",f"{length:.3f}","-r","30","-c:v","libx264","-preset","slow","-crf",os.getenv("INTRO_VIDEO_CRF","17"),"-c:a","aac","-b:a","256k","-movflags","+faststart",str(out)]
  run(ffmpeg_args)
  check=json.loads(subprocess.run(["ffprobe","-v","error","-select_streams","v:0","-show_entries","stream=width,height","-of","json",str(out)],check=True,capture_output=True,text=True).stdout)["streams"][0]
- if (int(check["width"]),int(check["height"]))!=(1080,1800) or not length-0.5<=dur(out)<=length+0.5:raise RuntimeError(f"Output validation failed: expected {length:.1f}s, got {dur(out):.1f}s")
+ if (int(check["width"]),int(check["height"]))!=(1080,1920) or not length-0.5<=dur(out)<=length+0.5:raise RuntimeError(f"Output validation failed: expected {length:.1f}s, got {dur(out):.1f}s")
  return out
 def intro_publish_at_kst(publish_time):
  try:
